@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+
+	<title>Receptionist Dashboard | HMS</title>
+
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+	<!-- Navbar -->
+	<nav class="navbar navbar-dark bg-info">
+		<div class="container">
+
+			<span class="navbar-brand">HMS - Receptionist Dashboard</span>
+
+			<form th:action="@{/logout}" method="post">
+				<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+				<button class="btn btn-light btn-sm" type="submit">
+					Logout
+				</button>
+			</form>
+
+		</div>
+	</nav>
+
+	<!-- Dashboard -->
+	<div class="container mt-5">
+
+		<h2>Welcome, Receptionist!</h2>
+		<p>Manage hospital reception activities.</p>
+
+		<div class="row mt-4">
+
+			<!-- Register Patients -->
+			<div class="col-md-4 mb-3">
+				<div class="card shadow-sm h-100">
+					<div class="card-body">
+						<h5>Register Patients</h5>
+						<p>Register new patients.</p>
+					</div>
+				</div>
+			</div>
+
+			<!-- Appointments -->
+			<div class="col-md-4 mb-3">
+				<div class="card shadow-sm h-100">
+					<div class="card-body">
+						<h5>Appointments</h5>
+						<p>Schedule appointments.</p>
+					</div>
+				</div>
+			</div>
+
+			<!-- Patient Details -->
+			<div class="col-md-4 mb-3">
+				<div class="card shadow-sm h-100">
+					<div class="card-body">
+						<h5>Patient Details</h5>
+						<p>View patient details.</p>
+					</div>
+				</div>
+			</div>
+
+			<!-- Change Password -->
+			<div class="col-md-4 mb-3">
+				<div class="card shadow-sm h-100 border-info">
+					<div class="card-body">
+						<h5>Change Password</h5>
+						<p>Securely update your account password.</p>
+
+						<a th:href="@{/change-password}" class="btn btn-info">
+							Change Password
+						</a>
+					</div>
+				</div>
+			</div>
+
+		</div>
+	</div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>
