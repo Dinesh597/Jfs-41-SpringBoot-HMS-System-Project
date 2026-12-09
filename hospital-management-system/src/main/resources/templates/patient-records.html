@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+
+	<title>My Medical Records | HMS</title>
+
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+	<!-- Navbar -->
+	<nav class="navbar navbar-dark bg-dark">
+		<div class="container">
+			<span class="navbar-brand">HMS - Medical Records</span>
+
+			<a th:href="@{/patient/dashboard}" class="btn btn-light btn-sm">
+				Dashboard
+			</a>
+		</div>
+	</nav>
+
+	<!-- Main Content -->
+	<div class="container mt-5">
+
+		<h2>My Medical Records</h2>
+
+		<p class="text-muted">
+			View your prescriptions provided by doctors.
+		</p>
+
+		<!-- Error Message -->
+		<div th:if="${errorMessage}" class="alert alert-warning" th:text="${errorMessage}">
+		</div>
+
+		<!-- No Records -->
+		<div th:if="${#lists.isEmpty(prescriptions)}" class="alert alert-info mt-4">
+			No medical records or prescriptions available yet.
+		</div>
+
+		<!-- Prescription Cards -->
+		<div class="row mt-3">
+
+			<div class="col-md-6 mb-4" th:each="prescription : ${prescriptions}">
+
+				<div class="card shadow-sm h-100">
+
+					<div class="card-header bg-primary text-white">
+
+						<h5 class="mb-0">Prescription</h5>
+
+						<small>
+							Date:
+							<span th:text="${prescription.prescribedDate}"></span>
+						</small>
+
+					</div>
+
+					<div class="card-body">
+
+						<p>
+							<strong>Doctor:</strong>
+							<span th:text="${prescription.doctorName}"></span>
+						</p>
+
+						<hr>
+
+						<h6 class="text-primary">Medicine Details</h6>
+
+						<p>
+							<strong>Medicine:</strong>
+							<span th:text="${prescription.medicineName}"></span>
+						</p>
+
+						<p>
+							<strong>Dosage:</strong>
+							<span th:text="${prescription.dosage}"></span>
+						</p>
+
+						<p>
+							<strong>Frequency:</strong>
+							<span th:text="${prescription.frequency}"></span>
+						</p>
+
+						<p>
+							<strong>Duration:</strong>
+							<span th:text="${prescription.duration}"></span>
+						</p>
+
+						<hr>
+
+						<h6 class="text-primary">Doctor's Instructions</h6>
+
+						<p th:if="${prescription.instructions != null
+                                   and !prescription.instructions.isEmpty()}" th:text="${prescription.instructions}">
+						</p>
+
+						<p th:if="${prescription.instructions == null
+                                   or prescription.instructions.isEmpty()}" class="text-muted">
+							No additional instructions.
+						</p>
+
+					</div>
+
+					<div class="card-footer text-muted">
+						Hospital Management System
+					</div>
+
+				</div>
+
+			</div>
+
+		</div>
+
+		<a th:href="@{/patient/dashboard}" class="btn btn-secondary mb-4">
+			Back to Dashboard
+		</a>
+
+	</div>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

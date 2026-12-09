@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Patient Details | HMS</title>
+
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+	<nav class="navbar navbar-dark bg-info">
+		<div class="container">
+			<a class="navbar-brand" th:href="@{/receptionist/dashboard}">
+				HMS - Receptionist
+			</a>
+
+			<a th:href="@{/receptionist/dashboard}" class="btn btn-light btn-sm">
+				Dashboard
+			</a>
+		</div>
+	</nav>
+
+	<div class="container mt-5 mb-5">
+
+		<div class="d-flex justify-content-between align-items-center mb-4">
+			<h3>Registered Patients</h3>
+
+			<a th:href="@{/receptionist/patients/register}" class="btn btn-info text-white">
+				+ Register Patient
+			</a>
+		</div>
+
+		<div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}">
+		</div>
+
+		<!-- Search Section -->
+		<div class="card shadow-sm border-0 mb-4">
+			<div class="card-body">
+
+				<form th:action="@{/receptionist/patients}" method="get" class="row g-2">
+
+					<div class="col-md-9">
+						<input type="text" name="keyword" class="form-control" placeholder="Search patient by name..."
+							th:value="${keyword}">
+					</div>
+
+					<div class="col-md-3 d-grid">
+						<button type="submit" class="btn btn-info text-white">
+							Search
+						</button>
+					</div>
+
+				</form>
+
+				<div class="mt-3">
+					<a th:href="@{/receptionist/patients}" class="text-decoration-none">
+						Clear Search
+					</a>
+				</div>
+
+			</div>
+		</div>
+
+		<!-- Patient Table -->
+		<div class="card shadow-sm border-0">
+			<div class="card-body">
+
+				<div class="table-responsive">
+
+					<table class="table table-striped table-hover align-middle">
+
+						<thead class="table-info">
+							<tr>
+								<th>ID</th>
+								<th>Patient Name</th>
+								<th>Age</th>
+								<th>Gender</th>
+								<th>Email</th>
+								<th>Phone</th>
+								<th>Action</th>
+							</tr>
+						</thead>
+
+						<tbody>
+
+							<tr th:each="patient : ${patients.content}">
+
+								<td th:text="${patient.id}"></td>
+								<td th:text="${patient.patientName}"></td>
+								<td th:text="${patient.age}"></td>
+								<td th:text="${patient.gender}"></td>
+								<td th:text="${patient.email}"></td>
+								<td th:text="${patient.phone}"></td>
+
+								<td>
+									<a th:href="@{/receptionist/patients/details(id=${patient.id})}"
+										class="btn btn-sm btn-primary">
+										View Details
+									</a>
+								</td>
+
+							</tr>
+
+							<tr th:if="${patients.content.isEmpty()}">
+								<td colspan="7" class="text-center text-muted py-4">
+									No patients found.
+								</td>
+							</tr>
+
+						</tbody>
+
+					</table>
+
+				</div>
+
+				<!-- Pagination Information -->
+				<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+
+					<p class="text-muted mb-0">
+						Showing
+						<span th:text="${patients.numberOfElements}"></span>
+						patients on this page.
+						Total:
+						<span th:text="${patients.totalElements}"></span>
+					</p>
+
+					<!-- Pagination Buttons -->
+					<nav th:if="${patients.totalPages > 1}">
+
+						<ul class="pagination mb-0">
+
+							<li class="page-item" th:classappend="${patients.first} ? 'disabled'">
+
+								<a class="page-link"
+									th:href="@{/receptionist/patients(page=${patients.number - 1}, keyword=${keyword})}">
+									Previous
+								</a>
+							</li>
+
+							<li class="page-item" th:each="i : ${#numbers.sequence(0, patients.totalPages - 1)}"
+								th:classappend="${i == patients.number} ? 'active'">
+
+								<a class="page-link" th:href="@{/receptionist/patients(page=${i}, keyword=${keyword})}"
+									th:text="${i + 1}">
+								</a>
+							</li>
+
+							<li class="page-item" th:classappend="${patients.last} ? 'disabled'">
+
+								<a class="page-link"
+									th:href="@{/receptionist/patients(page=${patients.number + 1}, keyword=${keyword})}">
+									Next
+								</a>
+							</li>
+
+						</ul>
+
+					</nav>
+
+				</div>
+
+			</div>
+		</div>
+
+	</div>
+
+</body>
+
+</html>

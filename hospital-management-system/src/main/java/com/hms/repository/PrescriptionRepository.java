@@ -22,4 +22,7 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 
 	// Find prescriptions by doctor name and patient name
 	List<Prescription> findByDoctorNameIgnoreCaseAndPatientNameIgnoreCase(String doctorName, String patientName);
+
+	// Find patient prescriptions ordered by latest date
+	List<Prescription> findByPatientNameIgnoreCaseOrderByPrescribedDateDesc(String patientName);
 }

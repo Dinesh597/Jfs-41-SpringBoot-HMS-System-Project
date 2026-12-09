@@ -1,6 +1,16 @@
 
 package com.hms.controller;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Locale;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -19,12 +29,66 @@ public class DoctorController {
 		this.doctorRepository = doctorRepository;
 	}
 
-	// Display all doctors
+	// Display doctors with search and pagination
 	@GetMapping
-	public String viewDoctors(Model model) {
+	public String viewDoctors(@RequestParam(defaultValue = "") String keyword,
+			@RequestParam(defaultValue = "0") int page, Model model) {
 
-		model.addAttribute("doctors", doctorRepository.findAll());
+		int pageSize = 5;
+
+		List<Doctor> allDoctors;
+
+		if (keyword == null || keyword.trim().isEmpty()) {
+
+			allDoctors = doctorRepository.findAll();
+
+		} else {
+
+			String searchKeyword = keyword.trim().toLowerCase(Locale.ROOT);
+
+			Map<Long, Doctor> results = new LinkedHashMap<>();
+
+			List<Doctor> nameResults = doctorRepository.findByDoctorNameContainingIgnoreCase(keyword.trim());
+
+			List<Doctor> specializationResults = doctorRepository
+					.findBySpecializationContainingIgnoreCase(keyword.trim());
+
+			for (Doctor doctor : nameResults) {
+				results.put(doctor.getId(), doctor);
+			}
+
+			for (Doctor doctor : specializationResults) {
+				results.put(doctor.getId(), doctor);
+			}
+
+			allDoctors = List.copyOf(results.values());
+		}
+
+		int totalItems = allDoctors.size();
+
+		int totalPages = (int) Math.ceil((double) totalItems / pageSize);
+
+		int currentPage = Math.max(page, 0);
+
+		if (totalPages > 0 && currentPage >= totalPages) {
+			currentPage = totalPages - 1;
+		}
+
+		Pageable pageable = PageRequest.of(currentPage, pageSize);
+
+		int start = (int) pageable.getOffset();
+
+		int end = Math.min(start + pageSize, totalItems);
+
+		List<Doctor> pageContent = allDoctors.subList(start, end);
+
+		Page<Doctor> doctors = new PageImpl<>(pageContent, pageable, totalItems);
+
+		model.addAttribute("doctors", doctors);
 		model.addAttribute("doctor", new Doctor());
+		model.addAttribute("keyword", keyword);
+		model.addAttribute("currentPage", currentPage);
+		model.addAttribute("totalPages", totalPages);
 
 		return "admin-doctors";
 	}

@@ -4,7 +4,6 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-
 	<title>Appointment History | HMS</title>
 
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -14,6 +13,7 @@
 
 	<nav class="navbar navbar-dark bg-success">
 		<div class="container">
+
 			<a class="navbar-brand" th:href="@{/doctor/dashboard}">
 				Hospital Management System
 			</a>
@@ -21,6 +21,7 @@
 			<a th:href="@{/doctor/dashboard}" class="btn btn-light btn-sm">
 				Back to Dashboard
 			</a>
+
 		</div>
 	</nav>
 
@@ -74,6 +75,28 @@
 
 			<div class="card-body">
 
+				<!-- Search and Clear Search -->
+				<form th:action="@{/doctor/appointment-history}" method="get" class="row g-2 mb-4">
+
+					<div class="col-md-8">
+						<input type="text" name="keyword" class="form-control" placeholder="Search by patient name..."
+							th:value="${keyword}">
+					</div>
+
+					<div class="col-md-2">
+						<button type="submit" class="btn btn-success w-100">
+							Search
+						</button>
+					</div>
+
+					<div class="col-md-2">
+						<a th:href="@{/doctor/appointment-history}" class="btn btn-secondary w-100">
+							Clear Search
+						</a>
+					</div>
+
+				</form>
+
 				<div class="table-responsive">
 
 					<table class="table table-bordered table-hover align-middle">
@@ -91,7 +114,7 @@
 
 						<tbody>
 
-							<tr th:each="appointment : ${history}">
+							<tr th:each="appointment : ${history.content}">
 
 								<td th:text="${appointment.id}"></td>
 
@@ -117,7 +140,8 @@
 
 							</tr>
 
-							<tr th:if="${#lists.isEmpty(history)}">
+							<!-- Empty Search Result -->
+							<tr th:if="${history.content.isEmpty()}">
 								<td colspan="6" class="text-center text-muted py-4">
 									No appointment history found.
 								</td>
@@ -127,6 +151,65 @@
 
 					</table>
 
+				</div>
+
+				<!-- Pagination Information -->
+				<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+
+					<div class="text-muted">
+						Showing
+						<strong th:text="${history.numberOfElements}">0</strong>
+						records on this page out of
+						<strong th:text="${history.totalElements}">0</strong>
+						matching records.
+					</div>
+
+					<!-- Pagination -->
+					<nav th:if="${history.totalPages > 1}">
+
+						<ul class="pagination mb-0">
+
+							<!-- Previous -->
+							<li class="page-item" th:classappend="${history.first} ? 'disabled'">
+
+								<a class="page-link"
+									th:href="@{/doctor/appointment-history(page=${history.number - 1}, keyword=${keyword})}">
+									Previous
+								</a>
+
+							</li>
+
+							<!-- Page Numbers -->
+							<li class="page-item" th:each="i : ${#numbers.sequence(0, history.totalPages - 1)}"
+								th:classappend="${i == history.number} ? 'active'">
+
+								<a class="page-link"
+									th:href="@{/doctor/appointment-history(page=${i}, keyword=${keyword})}"
+									th:text="${i + 1}">
+								</a>
+
+							</li>
+
+							<!-- Next -->
+							<li class="page-item" th:classappend="${history.last} ? 'disabled'">
+
+								<a class="page-link"
+									th:href="@{/doctor/appointment-history(page=${history.number + 1}, keyword=${keyword})}">
+									Next
+								</a>
+
+							</li>
+
+						</ul>
+
+					</nav>
+
+				</div>
+
+				<div class="mt-3">
+					<a th:href="@{/doctor/dashboard}" class="btn btn-outline-success">
+						Back to Dashboard
+					</a>
 				</div>
 
 			</div>

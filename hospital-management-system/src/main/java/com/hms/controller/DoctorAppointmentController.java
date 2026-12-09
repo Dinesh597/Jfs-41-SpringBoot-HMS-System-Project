@@ -4,6 +4,10 @@ package com.hms.controller;
 import java.security.Principal;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -15,120 +19,179 @@ import com.hms.entity.Doctor;
 import com.hms.repository.AppointmentRepository;
 import com.hms.repository.DoctorRepository;
 import com.hms.repository.UserRepository;
+import com.hms.service.NotificationService;
 
 @Controller
 @RequestMapping("/doctor/appointments")
 public class DoctorAppointmentController {
 
-    private final AppointmentRepository appointmentRepository;
-    private final DoctorRepository doctorRepository;
-    private final UserRepository userRepository;
+	private final AppointmentRepository appointmentRepository;
+	private final DoctorRepository doctorRepository;
+	private final UserRepository userRepository;
+	private final NotificationService notificationService;
 
-    public DoctorAppointmentController(
-            AppointmentRepository appointmentRepository,
-            DoctorRepository doctorRepository,
-            UserRepository userRepository) {
-        this.appointmentRepository = appointmentRepository;
-        this.doctorRepository = doctorRepository;
-        this.userRepository = userRepository;
-    }
+	public DoctorAppointmentController(AppointmentRepository appointmentRepository, DoctorRepository doctorRepository,
+			UserRepository userRepository, NotificationService notificationService) {
 
-    private Doctor getLoggedInDoctor(Principal principal) {
+		this.appointmentRepository = appointmentRepository;
+		this.doctorRepository = doctorRepository;
+		this.userRepository = userRepository;
+		this.notificationService = notificationService;
+	}
 
-        AppUser user = userRepository.findByUsername(principal.getName())
-                .orElse(null);
+	private Doctor getLoggedInDoctor(Principal principal) {
 
-        if (user == null) {
-            return null;
-        }
+		AppUser user = userRepository.findByUsername(principal.getName()).orElse(null);
 
-        return doctorRepository.findByUser(user).orElse(null);
-    }
+		if (user == null) {
+			return null;
+		}
 
-    @GetMapping
-    public String viewAppointments(Principal principal, Model model) {
+		return doctorRepository.findByUser(user).orElse(null);
+	}
 
-        Doctor doctor = getLoggedInDoctor(principal);
+	@GetMapping
+	public String viewAppointments(Principal principal, @RequestParam(defaultValue = "") String keyword,
+			@RequestParam(defaultValue = "0") int page, Model model) {
 
-        if (doctor == null) {
-            model.addAttribute("errorMessage",
-                    "Doctor profile not found. Contact administrator.");
-            model.addAttribute("appointments", List.of());
-            return "doctor-appointments";
-        }
+		Doctor doctor = getLoggedInDoctor(principal);
 
-        List<Appointment> appointments =
-                appointmentRepository.findByDoctorNameIgnoreCase(
-                        doctor.getDoctorName());
+		int pageSize = 5;
 
-        model.addAttribute("doctor", doctor);
-        model.addAttribute("appointments", appointments);
-        model.addAttribute("totalAppointments", appointments.size());
+		if (doctor == null) {
 
-        model.addAttribute("pendingAppointments",
-                appointments.stream()
-                        .filter(a -> "PENDING".equalsIgnoreCase(a.getStatus()))
-                        .count());
+			Pageable pageable = PageRequest.of(0, pageSize);
 
-        model.addAttribute("approvedAppointments",
-                appointments.stream()
-                        .filter(a -> "APPROVED".equalsIgnoreCase(a.getStatus()))
-                        .count());
+			Page<Appointment> emptyAppointments = new PageImpl<>(List.of(), pageable, 0);
 
-        model.addAttribute("cancelledAppointments",
-                appointments.stream()
-                        .filter(a -> "CANCELLED".equalsIgnoreCase(a.getStatus()))
-                        .count());
+			model.addAttribute("errorMessage", "Doctor profile not found. Contact administrator.");
 
-        return "doctor-appointments";
-    }
+			model.addAttribute("appointments", emptyAppointments);
+			model.addAttribute("keyword", keyword);
+			model.addAttribute("totalAppointments", 0);
+			model.addAttribute("pendingAppointments", 0);
+			model.addAttribute("approvedAppointments", 0);
+			model.addAttribute("cancelledAppointments", 0);
 
-    @PostMapping("/status/{id}")
-    public String updateAppointmentStatus(
-            @PathVariable Long id,
-            @RequestParam String status,
-            Principal principal,
-            RedirectAttributes redirectAttributes) {
+			return "doctor-appointments";
+		}
 
-        Doctor doctor = getLoggedInDoctor(principal);
+		// Get appointments assigned to the logged-in doctor.
+		List<Appointment> allAppointments = appointmentRepository.findByDoctorNameIgnoreCase(doctor.getDoctorName());
 
-        if (doctor == null) {
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage", "Doctor profile not found.");
-            return "redirect:/doctor/appointments";
-        }
+		model.addAttribute("doctor", doctor);
 
-        Appointment appointment =
-                appointmentRepository.findById(id).orElse(null);
+		// Appointment statistics.
+		model.addAttribute("totalAppointments", allAppointments.size());
 
-        if (appointment == null ||
-                !appointment.getDoctorName().equalsIgnoreCase(
-                        doctor.getDoctorName())) {
+		model.addAttribute("pendingAppointments",
+				allAppointments.stream().filter(a -> "PENDING".equalsIgnoreCase(a.getStatus())).count());
 
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage", "Appointment not found or access denied.");
-            return "redirect:/doctor/appointments";
-        }
+		model.addAttribute("approvedAppointments",
+				allAppointments.stream().filter(a -> "APPROVED".equalsIgnoreCase(a.getStatus())).count());
 
-        if (!"PENDING".equalsIgnoreCase(appointment.getStatus())) {
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage", "Only pending appointments can be updated.");
-            return "redirect:/doctor/appointments";
-        }
+		model.addAttribute("cancelledAppointments",
+				allAppointments.stream().filter(a -> "CANCELLED".equalsIgnoreCase(a.getStatus())).count());
 
-        if (!"APPROVED".equals(status) && !"CANCELLED".equals(status)) {
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage", "Invalid appointment status.");
-            return "redirect:/doctor/appointments";
-        }
+		// Search by patient name.
+		List<Appointment> filteredAppointments;
 
-        appointment.setStatus(status);
-        appointmentRepository.save(appointment);
+		if (keyword == null || keyword.trim().isEmpty()) {
 
-        redirectAttributes.addFlashAttribute(
-                "successMessage",
-                "Appointment " + status.toLowerCase() + " successfully!");
+			filteredAppointments = allAppointments;
 
-        return "redirect:/doctor/appointments";
-    }
+		} else {
+
+			String searchKeyword = keyword.trim();
+
+			filteredAppointments = allAppointments.stream().filter(a -> a.getPatientName() != null
+					&& a.getPatientName().toLowerCase().contains(searchKeyword.toLowerCase())).toList();
+		}
+
+		// Pagination: 5 appointments per page.
+		int totalItems = filteredAppointments.size();
+
+		int totalPages = (int) Math.ceil((double) totalItems / pageSize);
+
+		int currentPage = Math.max(page, 0);
+
+		if (totalPages > 0 && currentPage >= totalPages) {
+			currentPage = totalPages - 1;
+		}
+
+		Pageable pageable = PageRequest.of(currentPage, pageSize);
+
+		int start = (int) pageable.getOffset();
+		int end = Math.min(start + pageSize, totalItems);
+
+		List<Appointment> pageContent = filteredAppointments.subList(start, end);
+
+		Page<Appointment> appointments = new PageImpl<>(pageContent, pageable, totalItems);
+
+		model.addAttribute("appointments", appointments);
+		model.addAttribute("keyword", keyword);
+		model.addAttribute("currentPage", currentPage);
+		model.addAttribute("totalPages", totalPages);
+
+		return "doctor-appointments";
+	}
+
+	@PostMapping("/status/{id}")
+	public String updateAppointmentStatus(@PathVariable Long id, @RequestParam String status, Principal principal,
+			RedirectAttributes redirectAttributes) {
+
+		Doctor doctor = getLoggedInDoctor(principal);
+
+		if (doctor == null) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Doctor profile not found.");
+
+			return "redirect:/doctor/appointments";
+		}
+
+		Appointment appointment = appointmentRepository.findById(id).orElse(null);
+
+		if (appointment == null || !appointment.getDoctorName().equalsIgnoreCase(doctor.getDoctorName())) {
+
+			redirectAttributes.addFlashAttribute("errorMessage", "Appointment not found or access denied.");
+
+			return "redirect:/doctor/appointments";
+		}
+
+		if (!"PENDING".equalsIgnoreCase(appointment.getStatus())) {
+			redirectAttributes.addFlashAttribute("errorMessage", "Only pending appointments can be updated.");
+
+			return "redirect:/doctor/appointments";
+		}
+
+		if (!"APPROVED".equals(status) && !"CANCELLED".equals(status)) {
+
+			redirectAttributes.addFlashAttribute("errorMessage", "Invalid appointment status.");
+
+			return "redirect:/doctor/appointments";
+		}
+
+		appointment.setStatus(status);
+		appointmentRepository.save(appointment);
+
+		// Create notification for the patient.
+		if ("APPROVED".equals(status)) {
+
+			notificationService.createNotification(appointment.getPatientName(), "Your appointment with Dr. "
+					+ doctor.getDoctorName() + " on " + appointment.getAppointmentDate() + " has been approved.",
+					"APPOINTMENT");
+
+		} else if ("CANCELLED".equals(status)) {
+
+			notificationService
+					.createNotification(appointment.getPatientName(),
+							"Your appointment with Dr. " + doctor.getDoctorName() + " on "
+									+ appointment.getAppointmentDate() + " has been cancelled by the doctor.",
+							"APPOINTMENT");
+		}
+
+		redirectAttributes.addFlashAttribute("successMessage",
+				"Appointment " + status.toLowerCase() + " successfully!");
+
+		return "redirect:/doctor/appointments";
+	}
 }
